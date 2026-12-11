@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#182623">
+  <meta name="description" content="探索碧湖海川 12 樓 D 戶的實景與格局，規劃自己的家具與地坪配置。">
+  <title>碧湖海川 12F・D 戶｜居所誌</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./data.js"></script>
+  <script defer src="./plan.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-inner">
+      <a class="brand" href="#tour" aria-label="居所誌，回到實景導覽">
+        <span class="brand-mark" data-icon="brand"></span><span>居所誌<small>DWELLING STUDIO</small></span>
+      </a>
+      <nav class="modes" aria-label="瀏覽模式">
+        <a href="#tour" data-mode="tour" aria-current="page"><span data-icon="camera"></span>實景導覽</a>
+        <a href="#studio" data-mode="studio"><span data-icon="studio"></span>裝潢工作室</a>
+      </nav>
+      <button class="reference top-reference" type="button" data-open-drawings><span data-icon="layers"></span>原始圖面</button>
+    </div>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="property-title">
+      <div>
+        <div class="eyebrow"><span></span> PRIVATE RESIDENCE</div>
+        <h1 id="property-title">碧湖海川</h1>
+        <p class="intro-copy" id="intro-copy">沿著平面圖走訪各個空間，從實拍照片認識家的樣子。</p>
+      </div>
+      <div class="property-facts" aria-label="物件資料">
+        <div><small>樓層</small><b>12<span>F</span></b></div>
+        <div><small>戶別</small><b>D<span>戶</span></b></div>
+        <div class="layout-fact"><small>格局</small><b>2<span>房</span><em></em>2<span>衛</span></b></div>
+      </div>
+    </section>
+
+    <section class="workspace" id="tour-view" aria-label="實景導覽">
+      <div class="primary panel photo-panel">
+        <div class="panel-head"><div class="panel-title"><span data-icon="camera"></span><h2>實景導覽</h2></div><span class="subtle">現場實拍</span></div>
+        <div class="stage" id="stage" tabindex="0" aria-label="空間照片，可使用左右方向鍵切換">
+          <img id="scene-image" alt="" draggable="false" fetchpriority="high">
+          <div class="stage-shade"></div>
+          <span class="scene-tag"><span></span><span id="scene-zone"></span></span>
+          <button class="stage-full glass" type="button" id="open-photo" aria-label="放大照片" title="放大照片"><span data-icon="expand"></span></button>
+          <button class="stage-prev glass" type="button" data-photo-step="-1" aria-label="上一張照片"><span data-icon="left"></span></button>
+          <button class="stage-next glass" type="button" data-photo-step="1" aria-label="下一張照片"><span data-icon="right"></span></button>
+          <div class="scene-links" id="scene-links" aria-label="前往相鄰空間"></div>
+          <div class="scene-caption" aria-live="polite"><p id="scene-heading"></p><span id="scene-note"></span></div>
+          <div class="scene-count" id="scene-count"></div>
+        </div>
+        <div class="photo-strip"><div class="thumbs" id="thumbs" aria-label="選擇實拍角度"></div><span class="strip-hint"><span data-icon="images"></span>切換角度</span></div>
+      </div>
+      <aside class="sidebar" aria-label="空間導覽">
+        <section class="panel map-panel">
+          <div class="panel-head"><div class="panel-title"><span data-icon="map"></span><h2>平面導覽</h2></div><span class="map-unit">12F / D</span></div>
+          <div class="plan-wrap mini-plan">
+            <canvas id="tour-plan" width="1560" height="1110" aria-label="12 樓 D 戶格局示意圖"></canvas>
+            <div class="plan-pins" id="tour-pins"></div>
+          </div>
+          <div class="map-footer"><span><i></i>目前位置</span><button type="button" class="text-button" data-open-drawings>查看圖面<span data-icon="arrow"></span></button></div>
+        </section>
+        <section class="panel rooms-panel">
+          <div class="panel-head"><div class="panel-title"><span data-icon="door"></span><h2>探索空間</h2></div><span class="subtle" id="room-count"></span></div>
+          <div class="room-list" id="room-list"></div>
+        </section>
+      </aside>
+    </section>
+
+    <section class="workspace" id="studio-view" aria-label="裝潢工作室" hidden>
+      <div class="primary panel studio-panel">
+        <div class="panel-head"><div class="panel-title"><span data-icon="studio"></span><h2>配置平面圖</h2></div><span class="subtle">格局示意</span></div>
+        <div class="studio-board">
+          <div class="plan-wrap edit-plan">
+            <canvas id="studio-plan" width="1560" height="1110" aria-label="裝潢配置平面圖"></canvas>
+            <div class="plan-pins" id="studio-pins"></div>
+            <div class="furniture-layer" id="furniture-layer"></div>
+          </div>
+        </div>
+        <div class="studio-footer"><span>拖曳家具或使用方向鍵微調</span><button type="button" class="text-button" id="export"><span data-icon="download"></span>下載配置圖</button></div>
+      </div>
+      <aside class="panel options-panel" aria-label="配置工具">
+        <div class="panel-head"><div class="panel-title"><span data-icon="studio"></span><h2>裝潢設定</h2></div><span id="save-state" class="subtle" role="status"></span></div>
+        <div class="options-content">
+          <label for="studio-room">空間</label>
+          <select id="studio-room"></select>
+          <section class="option-section"><h3>地坪材質</h3><div class="finishes" id="finishes"></div></section>
+          <section class="option-section"><h3>加入家具</h3><div class="catalog" id="catalog"></div><p class="subtle" id="catalog-note" hidden>此區可調整地坪。</p></section>
+          <section class="option-section" id="selection-tools" hidden>
+            <h3 id="selection-title"></h3>
+            <div class="selection-actions">
+              <button type="button" id="rotate-furniture"><span data-icon="rotate"></span>旋轉 90°</button>
+              <button type="button" id="remove-furniture"><span data-icon="trash"></span>移除</button>
+            </div>
+          </section>
+          <div class="options-footer"><button type="button" class="text-button" id="reset-studio">清空配置</button></div>
+        </div>
+      </aside>
+    </section>
+    <footer class="page-footer"><span>碧湖海川 · 12 樓 D 戶</span><span>示意平面依提供圖面重繪，施工尺寸請以實測為準。</span></footer>
+  </main>
+
+  <dialog id="drawings-dialog" class="dialog" aria-labelledby="drawings-title">
+    <div class="dialog-head"><h2 id="drawings-title">原始圖面</h2><button type="button" class="icon-button" data-close aria-label="關閉原始圖面"><span data-icon="close"></span></button></div>
+    <div class="drawing-tabs" id="drawing-tabs" aria-label="選擇圖面"></div>
+    <div class="drawing-frame"><img id="drawing-image" alt=""></div>
+    <div class="dialog-foot"><a class="text-button" id="drawing-link" target="_blank" rel="noopener">開啟原圖<span data-icon="arrow"></span></a></div>
+  </dialog>
+
+  <dialog id="photo-dialog" class="photo-dialog" aria-labelledby="photo-dialog-title">
+    <div class="dialog-head"><h2 id="photo-dialog-title"></h2><button type="button" class="icon-button" data-close aria-label="關閉放大照片"><span data-icon="close"></span></button></div>
+    <div class="lightbox-frame">
+      <img id="lightbox-image" alt="">
+      <button type="button" class="stage-prev glass" data-photo-step="-1" aria-label="上一張照片"><span data-icon="left"></span></button>
+      <button type="button" class="stage-next glass" data-photo-step="1" aria-label="下一張照片"><span data-icon="right"></span></button>
+    </div>
+    <div class="lightbox-count" id="lightbox-count" aria-live="polite"></div>
+  </dialog>
+
+  <dialog id="reset-dialog" class="dialog reset-dialog" aria-labelledby="reset-title">
+    <div class="dialog-head"><h2 id="reset-title">清空配置</h2><button type="button" class="icon-button" data-close aria-label="關閉"><span data-icon="close"></span></button></div>
+    <p>所有家具與地坪設定都會還原。</p>
+    <div class="dialog-foot"><button type="button" class="secondary" data-close>取消</button><button type="button" class="primary-button" id="confirm-reset">清空</button></div>
+  </dialog>
+</body>
+</html>
