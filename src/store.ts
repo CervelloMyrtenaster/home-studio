@@ -1,36 +1,18 @@
 import { create } from "zustand";
-import { catalog, defaults, materials, type Design, type Piece } from "./model";
+import { defaults, type Design, type Piece } from "./model";
+import { readProject, saveProject, validDesign, type Project } from "./project";
 const key = "bihu-12d-model-v1";
 function read(): Design {
   try {
     const d = JSON.parse(localStorage.getItem(key) || "null");
-    if (
-      d &&
-      Array.isArray(d.pieces) &&
-      d.pieces.every(
-        (p: Piece) =>
-          p &&
-          typeof p.id === "string" &&
-          Object.hasOwn(catalog, p.kind) &&
-          [p.x, p.z, p.w, p.h, p.d, p.angle].every(Number.isFinite) &&
-          Math.min(p.w, p.h, p.d) > 0 &&
-          Object.hasOwn(materials, p.material),
-      ) &&
-      [d.floors, d.walls].every(
-        (v) =>
-          v &&
-          typeof v === "object" &&
-          Object.values(v).every(
-            (m) => typeof m === "string" && Object.hasOwn(materials, m),
-          ),
-      )
-    )
-      return d;
+    if (validDesign(d)) return d;
   } catch {}
   return defaults();
 }
 type State = {
   design: Design;
+  project: Project;
+  openProject: (p: Project) => void;
   past: Design[];
   future: Design[];
   status: string;
@@ -38,16 +20,35 @@ type State = {
   undo: () => void;
   redo: () => void;
 };
-function persist(d: Design) {
+function persist(d: Design, project: Project) {
   try {
+    saveProject(project);
     localStorage.setItem(key, JSON.stringify(d));
     return "已儲存在此裝置";
   } catch {
     return "此瀏覽器無法儲存配置";
   }
 }
+const initial = readProject(read());
+const sync = (p: Project, design: Design) => ({
+  ...p,
+  scenarios: p.scenarios.map((s) => (s.id === p.active ? { ...s, design } : s)),
+});
 export const useDesign = create<State>((set, get) => ({
-  design: read(),
+  project: initial,
+  design: initial.scenarios.find((s) => s.id === initial.active)!.design,
+  openProject: (project) => {
+    const design = project.scenarios.find(
+      (s) => s.id === project.active,
+    )!.design;
+    set({
+      project,
+      design,
+      past: [],
+      future: [],
+      status: persist(design, project),
+    });
+  },
   past: [],
   future: [],
   status: "本機配置",
@@ -57,7 +58,8 @@ export const useDesign = create<State>((set, get) => ({
       design,
       past: [...s.past.slice(-49), s.design],
       future: [],
-      status: persist(design),
+      project: sync(s.project, design),
+      status: persist(design, sync(s.project, design)),
     });
   },
   undo: () => {
@@ -68,7 +70,8 @@ export const useDesign = create<State>((set, get) => ({
         design,
         past: s.past.slice(0, -1),
         future: [s.design, ...s.future],
-        status: persist(design),
+        project: sync(s.project, design),
+        status: persist(design, sync(s.project, design)),
       });
   },
   redo: () => {
@@ -79,7 +82,8 @@ export const useDesign = create<State>((set, get) => ({
         design,
         past: [...s.past, s.design],
         future: s.future.slice(1),
-        status: persist(design),
+        project: sync(s.project, design),
+        status: persist(design, sync(s.project, design)),
       });
   },
 }));

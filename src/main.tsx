@@ -1,3 +1,6 @@
+import { Inspector } from "./inspector";
+import { ArrangementPanel } from "./arrangement-panel";
+import { FurnitureLibrary, ObjectTools, ProjectBar } from "./workbench";
 import React, { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -197,6 +200,8 @@ function App() {
     [pos, setPos] = useState([0, 0, 0]),
     [message, setMessage] = useState(""),
     [snap, setSnap] = useState(true),
+    [step, setStep] = useState(0.1),
+    [draft, setDraft] = useState(false),
     [selected, select] = useState<string | null>(null),
     [style, setStyle] = useState("日式無印"),
     [photo, setPhoto] = useState(0),
@@ -252,6 +257,7 @@ function App() {
       walls: Object.fromEntries(rooms.map((r) => [r.id, paint])),
       pieces: design.pieces.map((p) => ({
         ...p,
+        finish: undefined,
         material: ["bed", "sofa", "chair", "lamp"].includes(p.kind)
           ? soft
           : p.kind === "fridge"
@@ -277,6 +283,7 @@ function App() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [mode, design, selected]);
+  const projectId = useDesign((state) => state.project.active);
   const errs = current ? warnings(current, design.pieces) : [];
   const options = (ids: string[]) =>
     ids.map((k) => (
@@ -374,7 +381,14 @@ function App() {
             </label>
           </section>
         )}
-        <div className="workspace">
+        {mode === "design" && (
+          <ProjectBar clear={() => select(null)} stage={stage} />
+        )}
+        <div
+          className={
+            mode === "design" ? "workspace design-workspace" : "workspace"
+          }
+        >
           <section className="viewport">
             <div className="view-head">
               <h2>{modes[mode]}</h2>
@@ -398,7 +412,8 @@ function App() {
                     night,
                     temp,
                     quality,
-                    snap,
+                    snap: snap ? step : 0,
+                    draft: mode === "design" && draft,
                     eye,
                     fov,
                   }}
@@ -593,7 +608,29 @@ function App() {
                       checked={snap}
                       onChange={(e) => setSnap(e.target.checked)}
                     />
-                    拖曳吸附 10 cm 網格
+                    拖曳吸附網格
+                  </label>
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={draft}
+                      onChange={(e) => setDraft(e.target.checked)}
+                    />
+                    正交俯視編輯
+                  </label>
+                  <label>
+                    精度
+                    <select
+                      aria-label="精度"
+                      value={step}
+                      onChange={(e) => setStep(+e.target.value)}
+                    >
+                      {[0.001, 0.005, 0.01, 0.025, 0.05, 0.1].map((m) => (
+                        <option key={m} value={m}>
+                          {m * 1000} mm
+                        </option>
+                      ))}
+                    </select>
                   </label>
                   <div className="row">
                     <button disabled={!past.length} onClick={undo}>
@@ -644,14 +681,25 @@ function App() {
                       </label>
                     ))}
                   </div>
-                  <h3>加入家具</h3>
-                  <div className="catalog">
-                    {(Object.keys(catalog) as Kind[]).map((k) => (
-                      <button key={k} onClick={() => add(k)}>
-                        ＋ {catalog[k][0]}
-                      </button>
-                    ))}
-                  </div>
+                  <FurnitureLibrary add={add} />
+                  <ArrangementPanel key={projectId} />
+                  <details className="arrangement">
+                    <summary>空間與人體工學檢查</summary>
+                    {design.pieces.map((p, i) => {
+                      const alerts = warnings(p, design.pieces);
+                      return alerts.length ? (
+                        <button
+                          className="issue-row"
+                          key={p.id}
+                          onClick={() => select(p.id)}
+                        >
+                          {i + 1} · {p.name || catalog[p.kind][0]}
+                          <small>{alerts.join(" · ")}</small>
+                        </button>
+                      ) : null;
+                    })}
+                    <small>間距與桌高採設計參考值，點選項目可編輯物件。</small>
+                  </details>
                   <label>
                     編輯家具
                     <select
@@ -661,14 +709,17 @@ function App() {
                       <option value="">選擇物件</option>
                       {design.pieces.map((q, i) => (
                         <option key={q.id} value={q.id}>
-                          {i + 1} · {catalog[q.kind][0]}
+                          {i + 1} · {q.name || catalog[q.kind][0]}{" "}
+                          {q.locked ? "・已鎖定" : ""}
                         </option>
                       ))}
                     </select>
                   </label>
                   {current && (
                     <>
-                      <div className="numbers">
+                      <ObjectTools piece={current} step={step} />
+                      <Inspector piece={current} />
+                      <fieldset className="numbers" disabled={current.locked}>
                         {(["w", "d", "h", "x", "z", "angle"] as const).map(
                           (k, i) => (
                             <Numeric
@@ -684,18 +735,24 @@ function App() {
                                 ][i]
                               }
                               value={current[k]}
+                              step={i === 5 ? 1 : 0.001}
                               min={i < 3 ? 0.05 : i === 5 ? -360 : -15}
                               max={i === 5 ? 360 : 15}
                               change={(n) => update({ [k]: n })}
                             />
                           ),
                         )}
-                      </div>
+                      </fieldset>
                       <label>
                         家具材質
                         <select
                           value={current.material}
-                          onChange={(e) => update({ material: e.target.value })}
+                          onChange={(e) =>
+                            update({
+                              material: e.target.value,
+                              finish: undefined,
+                            })
+                          }
                         >
                           {options(Object.keys(materials))}
                         </select>
@@ -708,11 +765,15 @@ function App() {
                         change={(n) => update({ price: n })}
                       />
                       <div className="row wrap">
-                        <button onClick={() => patchPiece(aligned(current))}>
+                        <button
+                          disabled={current.locked}
+                          onClick={() => patchPiece(aligned(current))}
+                        >
                           貼齊最近牆面
                         </button>
                         <button
                           onClick={() =>
+                            !current.locked &&
                             update({ angle: (current.angle + 90) % 360 })
                           }
                         >
@@ -723,6 +784,7 @@ function App() {
                             const q = {
                               ...current,
                               id: crypto.randomUUID(),
+                              locked: false,
                               x: current.x + 0.25,
                               z: current.z + 0.25,
                             };

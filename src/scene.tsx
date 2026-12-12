@@ -1,3 +1,6 @@
+import { RenderPanel } from "./render-panel";
+import { BuiltIn, FixtureLight, finishOf } from "./inspector";
+import { systems } from "./systems";
 import {
   Suspense,
   useEffect,
@@ -51,7 +54,8 @@ export type SceneProps = {
   night: boolean;
   temp: number;
   quality: boolean;
-  snap: boolean;
+  snap: number;
+  draft: boolean;
   eye: number;
   fov: number;
   onPosition: (x: number, z: number, a: number) => void;
@@ -181,6 +185,40 @@ function Surface({
     </mesh>
   );
 }
+function Asset({ piece }: { piece: Piece }) {
+  const gltf = useGLTF("./models/" + piece.kind + ".glb");
+  const scene = useMemo(() => {
+    const obj = gltf.scene.clone(true),
+      m = finishOf(piece);
+    obj.traverse((n) => {
+      if (n instanceof T.Mesh) {
+        n.castShadow = n.receiveShadow = true;
+        const mat = n.material as T.MeshStandardMaterial;
+        if (mat.name === "finish") {
+          const copy = new T.MeshPhysicalMaterial();
+          copy.name = "finish";
+          copy.clearcoat = m.coat;
+          copy.color.set(m.color);
+          copy.roughness = m.rough;
+          copy.metalness = m.metal || 0;
+          copy.transparent = m.opacity < 1;
+          copy.opacity = m.opacity;
+          n.material = copy;
+        }
+      }
+    });
+    return obj;
+  }, [gltf, piece.material, piece.finish]);
+  useEffect(
+    () => () =>
+      scene.traverse((n) => {
+        if (n instanceof T.Mesh && n.material.name === "finish")
+          n.material.dispose();
+      }),
+    [scene],
+  );
+  return <primitive object={scene} scale={[piece.w, piece.h, piece.d]} />;
+}
 function Model({
   piece,
   edit,
@@ -194,41 +232,14 @@ function Model({
   selected: boolean;
   select: () => void;
   controls: React.RefObject<Orbit | null>;
-  snap: boolean;
+  snap: number;
 }) {
-  const gltf = useGLTF("./models/" + piece.kind + ".glb"),
-    group = useRef<T.Group>(null),
+  const built = Object.hasOwn(systems, piece.kind);
+  const group = useRef<T.Group>(null),
     { gl, camera } = useThree();
   const drag = useRef<{ dx: number; dz: number; active: boolean } | null>(null);
-  const scene = useMemo(() => {
-    const obj = gltf.scene.clone(true),
-      m = materials[piece.material];
-    obj.traverse((n) => {
-      if (n instanceof T.Mesh) {
-        n.castShadow = n.receiveShadow = true;
-        const mat = n.material as T.MeshStandardMaterial;
-        if (mat.name === "finish") {
-          const copy = mat.clone();
-          copy.color.set(m.color);
-          copy.roughness = m.rough;
-          copy.metalness = m.metal || 0;
-          copy.transparent = piece.material === "glass";
-          copy.opacity = copy.transparent ? 0.45 : 1;
-          n.material = copy;
-        }
-      }
-    });
-    return obj;
-  }, [gltf, piece.material]);
-  useEffect(
-    () => () =>
-      scene.traverse((n) => {
-        if (n instanceof T.Mesh && n.material.name === "finish")
-          n.material.dispose();
-      }),
-    [scene],
-  );
   useEffect(() => {
+    if (!edit || piece.locked) return;
     const el = gl.domElement,
       ray = new T.Raycaster(),
       plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
@@ -244,7 +255,8 @@ function Model({
       );
       const p = ray.ray.intersectPlane(plane, new T.Vector3());
       if (!p) return;
-      const round = (n: number) => (snap ? Math.round(n * 10) / 10 : n);
+      const round = (n: number) =>
+        snap ? Math.round(Math.round(n / snap) * snap * 1000) / 1000 : n;
       group.current.position.set(
         round(p.x + drag.current.dx),
         0,
@@ -265,14 +277,20 @@ function Model({
     }
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
+    function cancel() {
+      if (!drag.current) return;
+      group.current?.position.set(piece.x, 0, piece.z);
+      drag.current = null;
+      if (controls.current) controls.current.enabled = true;
+    }
+    window.addEventListener("pointercancel", cancel);
     return () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
+      window.removeEventListener("pointercancel", cancel);
       if (drag.current && controls.current) controls.current.enabled = true;
     };
-  }, [gl, camera, piece, snap, controls]);
+  }, [gl, camera, piece, snap, controls, edit]);
   return (
     <group
       ref={group}
@@ -282,6 +300,7 @@ function Model({
         if (!edit || e.button !== 0) return;
         e.stopPropagation();
         select();
+        if (piece.locked) return;
         if (controls.current) controls.current.enabled = false;
         const p = e.ray.intersectPlane(
           new T.Plane(new T.Vector3(0, 1, 0), 0),
@@ -295,7 +314,14 @@ function Model({
           };
       }}
     >
-      <primitive object={scene} scale={[piece.w, piece.h, piece.d]} />
+      <group position={[0, piece.y ?? 0, 0]}>
+        {built ? (
+          <BuiltIn piece={piece} map={texture(piece.material)} />
+        ) : (
+          <Asset piece={piece} />
+        )}
+        {piece.light && <FixtureLight piece={piece} />}
+      </group>
       {edit && selected && (
         <Line
           points={[
@@ -380,7 +406,7 @@ function Environment() {
 function Content(p: SceneProps & { portal: React.RefObject<HTMLDivElement> }) {
   const { camera, size } = useThree(),
     controls = useRef<Orbit>(null),
-    top = p.mode === "plan",
+    top = p.mode === "plan" || p.draft,
     walking = p.mode === "walk",
     editing = p.mode === "design";
   const cut = top ? 0.16 : walking || p.wall === "full" ? Infinity : 0.86;
@@ -418,6 +444,7 @@ function Content(p: SceneProps & { portal: React.RefObject<HTMLDivElement> }) {
     <>
       <color attach="background" args={[p.night ? "#333e43" : "#e8e8df"]} />
       <Environment />
+      {(editing || p.mode === "house") && <RenderPanel />}
       <hemisphereLight
         args={[
           p.night ? "#a8bccf" : "#fff9e9",
@@ -538,8 +565,9 @@ function Content(p: SceneProps & { portal: React.RefObject<HTMLDivElement> }) {
           controls={controls}
         />
       ))}
-      {top && p.overlay && <Overlay />}
-      {top &&
+      {!editing && top && p.overlay && <Overlay />}
+      {!editing &&
+        top &&
         !p.measure &&
         rooms.map((r) => {
           const a = stats(r);
@@ -561,7 +589,7 @@ function Content(p: SceneProps & { portal: React.RefObject<HTMLDivElement> }) {
             </Html>
           );
         })}
-      {top && p.measure && (
+      {!editing && top && p.measure && (
         <mesh
           rotation={[-Math.PI / 2, 0, 0]}
           position={[0, 3, 0]}
@@ -576,7 +604,8 @@ function Content(p: SceneProps & { portal: React.RefObject<HTMLDivElement> }) {
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
       )}
-      {top &&
+      {!editing &&
+        top &&
         p.measure &&
         p.points.map(([x, z], i) => (
           <mesh position={[x, 3.02, z]} key={i}>
@@ -584,7 +613,7 @@ function Content(p: SceneProps & { portal: React.RefObject<HTMLDivElement> }) {
             <meshBasicMaterial color="#a04e24" />
           </mesh>
         ))}
-      {top && p.measure && p.points.length === 2 && (
+      {!editing && top && p.measure && p.points.length === 2 && (
         <Line
           points={p.points.map(([x, z]) => [x, 3.02, z])}
           color="#a04e24"
@@ -625,8 +654,8 @@ export function View(p: SceneProps) {
     <>
       <div className="label-layer" ref={portal} />
       <Canvas
-        key={p.mode}
-        orthographic={p.mode === "plan"}
+        key={p.mode + String(p.draft)}
+        orthographic={p.mode === "plan" || p.draft}
         shadows={p.quality}
         dpr={p.quality ? [1, 1.65] : 1}
         gl={{ antialias: p.quality, preserveDrawingBuffer: true }}
@@ -634,7 +663,7 @@ export function View(p: SceneProps) {
           position: [9, 11, 10],
           near: 0.035,
           far: 180,
-          ...(p.mode === "plan" ? { zoom: 54 } : { fov: 42 }),
+          ...(p.mode === "plan" || p.draft ? { zoom: 54 } : { fov: 42 }),
         }}
         onCreated={() => setReady(true)}
       >

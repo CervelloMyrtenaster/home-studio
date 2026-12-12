@@ -1,3 +1,10 @@
+import {
+  systems,
+  settings,
+  type Lighting,
+  type FinishSpec,
+  type Build,
+} from "./systems";
 import data from "./floorplan.json";
 export const plan = data;
 export type Point = [number, number];
@@ -51,6 +58,7 @@ export const materials: Record<
   ceramic: { name: "白瓷", color: "#f5f4eb", rough: 0.21 },
 };
 export const catalog = {
+  ...systems,
   sofa: ["雙人沙發", 1.85, 0.85, 0.86, "linen"],
   coffee: ["茶几", 0.88, 0.46, 0.52, "walnut"],
   dining: ["餐桌", 1.35, 0.75, 0.78, "oak"],
@@ -65,6 +73,12 @@ export const catalog = {
 } as const;
 export type Kind = keyof typeof catalog;
 export type Piece = {
+  y?: number;
+  build?: Build;
+  finish?: FinishSpec;
+  light?: Lighting;
+  name?: string;
+  locked?: boolean;
   id: string;
   kind: Kind;
   x: number;
@@ -95,7 +109,18 @@ export function createPiece(
   angle = 0,
 ): Piece {
   const [, w, h, d, material] = catalog[kind];
-  return { id: crypto.randomUUID(), kind, x, z, w, h, d, angle, material };
+  return {
+    id: crypto.randomUUID(),
+    kind,
+    x,
+    z,
+    w,
+    h,
+    d,
+    angle,
+    material,
+    ...settings(kind),
+  };
 }
 export const defaults = (): Design => ({
   floors: {},
@@ -213,13 +238,27 @@ export function warnings(p: Piece, others: Piece[]) {
     alert: string[] = [];
   if (![...shape, [p.x, p.z]].every(([x, z]) => roomAt(x, z)))
     alert.push("超出住宅範圍");
+  const y = p.y ?? 0;
+  const overlapsHeight = (base: number, height: number) =>
+    base < y + p.h - 0.0001 && y < base + height - 0.0001;
   const hits = (pad: number) =>
     others.some(
-      (o) => o.id !== p.id && intersects(footprint(p, pad), footprint(o)),
+      (o) =>
+        o.id !== p.id &&
+        overlapsHeight(o.y ?? 0, o.h) &&
+        intersects(footprint(p, pad), footprint(o)),
     );
   if (hits(0)) alert.push("與家具重疊");
   const nearWall = (pad: number) =>
-    obstacles.some((o) => {
+    [
+      ...structure,
+      ...panes,
+      ...plan.columns,
+      ...plan.fixtures,
+      ...plan.beams,
+    ].some((o) => {
+      if (!overlapsHeight(o.position[1] - o.size[1] / 2, o.size[1]))
+        return false;
       const [x, , z] = o.position,
         [w, , d] = o.size;
       return intersects(footprint(p, pad), [
@@ -231,6 +270,32 @@ export function warnings(p: Piece, others: Piece[]) {
     });
   if (nearWall(0)) alert.push("碰到牆面或設備");
   if (!hits(0) && hits(0.6)) alert.push("家具間距小於 60 cm");
+  const ceiling = plan.ceilings.find((c) => c.room === roomAt(p.x, p.z)?.id);
+  if (ceiling && y + p.h > ceiling.elevation + 0.0001)
+    alert.push("超過天花板高度");
+  if (
+    ["desk", "workstation"].includes(p.kind) &&
+    (y + p.h < 0.68 || y + p.h > 0.8)
+  )
+    alert.push("桌面超出 68–80 cm 參考範圍");
+  if (p.build && ["panel", "drawer"].includes(p.build.front)) {
+    const angle = (p.angle * Math.PI) / 180;
+    const front = {
+      ...p,
+      d: 0.75,
+      x: p.x + (Math.sin(angle) * (p.d + 0.75)) / 2,
+      z: p.z + (Math.cos(angle) * (p.d + 0.75)) / 2,
+    };
+    if (
+      others.some(
+        (o) =>
+          o.id !== p.id &&
+          overlapsHeight(o.y ?? 0, o.h) &&
+          intersects(footprint(front), footprint(o)),
+      )
+    )
+      alert.push("櫃前 75 cm 操作區有家具");
+  }
   return alert;
 }
 export function aligned(p: Piece): Piece {

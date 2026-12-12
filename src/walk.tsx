@@ -62,7 +62,7 @@ export function Walker({
           const a = (p.angle * Math.PI) / 360;
           world.createCollider(
             R.ColliderDesc.cuboid(p.w / 2, p.h / 2, p.d / 2)
-              .setTranslation(p.x, p.h / 2, p.z)
+              .setTranslation(p.x, (p.y ?? 0) + p.h / 2, p.z)
               .setRotation({ x: 0, y: Math.sin(a), z: 0, w: Math.cos(a) }),
           );
         }

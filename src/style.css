@@ -568,3 +568,231 @@ dialog .section-line {
 .map-label {
   pointer-events: auto;
 }
+.projectbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  background: #243d34;
+  color: #fffaf0;
+  border: 1px solid #384d40;
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+.project-summary {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.project-summary b {
+  font-size: 16px;
+}
+.project-summary span {
+  color: #e0d8bc;
+  font-size: 12px;
+}
+.project-controls {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.project-controls label {
+  display: grid;
+  gap: 3px;
+}
+.project-controls select,
+.project-controls button,
+.project-controls input {
+  color: #253e33;
+}
+.project-controls select {
+  max-width: 196px;
+}
+.project-controls details {
+  position: relative;
+}
+.project-controls summary {
+  cursor: pointer;
+  padding: 7px 10px;
+  border: 1px solid #95a394;
+  border-radius: 6px;
+}
+.project-controls .popover {
+  position: absolute;
+  z-index: 10;
+  right: 0;
+  top: calc(100% + 5px);
+  min-width: 200px;
+  padding: 10px;
+  background: #fffdf7;
+  color: #253e33;
+  display: grid;
+  gap: 6px;
+  border: 1px solid #d6dacc;
+  border-radius: 8px;
+  box-shadow: 0 6px 22px #10211942;
+}
+.project-controls input,
+.object-tools input:not([type="checkbox"]),
+.design-workspace input[type="search"] {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #cdd7ca;
+  border-radius: 6px;
+  padding: 7px;
+  background: #fffdfa;
+}
+.design-workspace fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.object-tools {
+  display: grid;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid #dfe2d7;
+  border-radius: 6px;
+  background: #f4f5ed;
+}
+.nudge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.nudge button {
+  min-width: 34px;
+  padding: 5px;
+}
+.nudge small {
+  margin-left: 4px;
+}
+@media (max-width: 680px) {
+  .projectbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .project-controls {
+    width: 100%;
+  }
+  .project-controls .popover {
+    right: auto;
+    left: 0;
+  }
+  .project-controls details:last-of-type .popover {
+    left: auto;
+    right: 0;
+  }
+  .nudge button {
+    min-height: 42px;
+    min-width: 42px;
+  }
+}
+.arrangement {
+  border: 1px solid #dfe2d7;
+  border-radius: 8px;
+  padding: 10px;
+}
+.arrangement summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 650;
+}
+.arrangement[open] summary {
+  margin-bottom: 10px;
+}
+.arrangement .row,
+.arrangement-list {
+  margin: 8px 0;
+}
+.arrangement-list {
+  max-height: 180px;
+  overflow: auto;
+  background: #f5f5ed;
+  border-radius: 6px;
+  padding: 6px;
+}
+.arrangement-list label {
+  min-height: 32px;
+  overflow-wrap: anywhere;
+}
+.inspector {
+  display: grid;
+  gap: 9px;
+  padding: 10px;
+  background: #f2f3eb;
+  border-radius: 8px;
+}
+.inspector fieldset,
+.spec-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.inspector input {
+  width: 100%;
+  min-width: 0;
+  padding: 5px;
+  border-radius: 5px;
+  border: 1px solid #cdd0c6;
+}
+.inspector summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+}
+.inspector small,
+.catalog small {
+  display: block;
+  color: #536558;
+  font-size: 10px;
+}
+.design-workspace .catalog {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-height: 270px;
+  overflow: auto;
+  align-content: start;
+}
+.design-workspace .catalog button {
+  text-align: left;
+  padding: 8px;
+}
+.render-open {
+  pointer-events: auto;
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  background: #203d33;
+  color: white;
+  font-size: 13px;
+}
+.render-box {
+  pointer-events: auto;
+  width: min(92vw, 980px);
+}
+.render-box canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 58vh;
+  background: #202723;
+  margin: 14px auto;
+}
+.render-box .row select {
+  flex: 0 1 130px;
+}
+.issue-row {
+  display: grid;
+  text-align: left;
+  width: 100%;
+  margin: 5px 0;
+}
+.issue-row small {
+  color: #89572d;
+}
