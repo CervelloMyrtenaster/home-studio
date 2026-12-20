@@ -10,6 +10,7 @@ import {
   schedule,
 } from "./exports";
 import { patchPiece, useDesign } from "./store";
+import { brand, productKinds, productOf } from "./nitori";
 
 export function ProjectBar({
   clear,
@@ -193,7 +194,9 @@ export function ProjectBar({
             </button>
             <button
               onClick={() => {
-                const canvas = stage.current?.querySelector<HTMLCanvasElement>("canvas:not([aria-label])");
+                const canvas = stage.current?.querySelector<HTMLCanvasElement>(
+                  "canvas:not([aria-label])",
+                );
                 if (!canvas) return;
                 const a = document.createElement("a");
                 a.href = canvas.toDataURL("image/png");
@@ -211,10 +214,31 @@ export function ProjectBar({
   );
 }
 
-export function FurnitureLibrary({ add }: { add: (kind: Kind) => void }) {
+function dimensions(kind: Kind) {
+  const [, w, h, d] = catalog[kind];
+  return [w, d, h].map((v) => Math.round(v * 1000)).join(" × ");
+}
+
+function originalSpec(piece: Piece, kind: Kind) {
+  const [, w, h, d, material] = catalog[kind];
+  patchPiece({ ...piece, kind, w, h, d, material, finish: undefined });
+}
+
+function searchKey(text: string) {
+  return text.normalize("NFKC").toLowerCase().replace(/[\s-]/g, "");
+}
+
+export function FurnitureLibrary({
+  add,
+  current,
+}: {
+  add: (kind: Kind) => void;
+  current?: Piece;
+}) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("全部");
   const groups: Record<string, string[]> = {
+    [brand]: productKinds,
     櫃體: [
       "shoe",
       "entry",
@@ -239,11 +263,36 @@ export function FurnitureLibrary({ add }: { add: (kind: Kind) => void }) {
       "desk",
       "workstation",
       "media",
+      ...productKinds,
     ],
   };
+  const matches = (Object.keys(catalog) as Kind[]).filter((k) => {
+    if (category !== "全部" && !groups[category].includes(k)) return false;
+    const product = productOf(k);
+    const keywords = product
+      ? [brand, "NITORI", product.variant, product.sku, product.model]
+      : [];
+    const index = searchKey([catalog[k][0], ...keywords].join(" "));
+    return query
+      .trim()
+      .split(/\s+/)
+      .every((term) => index.includes(searchKey(term)));
+  });
   return (
     <>
-      <h3>家具與系統構件</h3>
+      <div className="library-title">
+        <h3>家具與系統構件</h3>
+        <button
+          type="button"
+          aria-pressed={category === brand}
+          onClick={() => {
+            setCategory(category === brand ? "全部" : brand);
+            setQuery("");
+          }}
+        >
+          {brand}
+        </button>
+      </div>
       <select
         aria-label="素材分類"
         value={category}
@@ -256,39 +305,94 @@ export function FurnitureLibrary({ add }: { add: (kind: Kind) => void }) {
       <input
         aria-label="搜尋家具"
         type="search"
-        placeholder="搜尋家具名稱"
+        placeholder="搜尋家具、型號或商品編號"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-      <div className="catalog">
-        {(Object.keys(catalog) as Kind[])
-          .filter(
-            (k) =>
-              (category === "全部" || groups[category].includes(k)) &&
-              catalog[k][0].includes(query.trim()),
-          )
-          .map((k) => (
+      {category === brand && (
+        <small>共 {matches.length} 款 · 寬 × 深 × 高（mm）</small>
+      )}
+      <div className="catalog" key={category + query}>
+        {!matches.length && <span>找不到符合的家具</span>}
+        {matches.map((k) => {
+          const product = productOf(k);
+          if (product)
+            return (
+              <article key={k} className="product-card">
+                <button
+                  className="product-add"
+                  aria-label={"＋ " + catalog[k][0]}
+                  onClick={() => add(k)}
+                >
+                  <img loading="lazy" src={"./models/" + k + ".png"} alt="" />
+                  <span>
+                    <strong>{product.model}</strong>
+                    {product.name}
+                    <small>{product.variant}</small>
+                    <small>{dimensions(k)} mm</small>
+                  </span>
+                </button>
+                <div>
+                  <a
+                    href={product.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={product.model + " 宜得利商品頁"}
+                  >
+                    宜得利商品頁 ↗
+                  </a>
+                  {current &&
+                    current.kind !== k &&
+                    (productOf(current.kind)?.type ?? current.kind) ===
+                      product.type && (
+                      <button
+                        disabled={current.locked}
+                        aria-label={"以 " + product.model + " 替換所選家具"}
+                        onClick={() => originalSpec(current, k)}
+                      >
+                        原位替換
+                      </button>
+                    )}
+                </div>
+              </article>
+            );
+          return (
             <button
               key={k}
               aria-label={"＋ " + catalog[k][0]}
               onClick={() => add(k)}
             >
               ＋ {catalog[k][0]}
-              <small>
-                {[catalog[k][1], catalog[k][3], catalog[k][2]]
-                  .map((v) => Math.round(v * 1000))
-                  .join(" × ")}
-              </small>
+              <small>{dimensions(k)}</small>
             </button>
-          ))}
+          );
+        })}
       </div>
     </>
   );
 }
 
 export function ObjectTools({ piece, step }: { piece: Piece; step: number }) {
+  const product = productOf(piece.kind);
   return (
     <div className="object-tools">
+      {product && (
+        <div className="product-info">
+          <a target="_blank" rel="noopener noreferrer" href={product.url}>
+            {brand} · {product.model} ↗
+          </a>
+          <small>
+            商品編號 {product.sku} · {product.variant}
+          </small>
+          <small>原規格 {dimensions(piece.kind)} mm</small>
+          <button
+            disabled={piece.locked}
+            onClick={() => originalSpec(piece, piece.kind)}
+          >
+            還原商品尺寸與材質
+          </button>
+        </div>
+      )}
       <label>
         物件名稱
         <input

@@ -1,6 +1,7 @@
 import { Inspector } from "./inspector";
 import { ArrangementPanel } from "./arrangement-panel";
 import { FurnitureLibrary, ObjectTools, ProjectBar } from "./workbench";
+import { productOf } from "./nitori";
 import React, { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -258,7 +259,9 @@ function App() {
       pieces: design.pieces.map((p) => ({
         ...p,
         finish: undefined,
-        material: ["bed", "sofa", "chair", "lamp"].includes(p.kind)
+        material: ["bed", "sofa", "chair", "lamp"].includes(
+          productOf(p.kind)?.type ?? p.kind,
+        )
           ? soft
           : p.kind === "fridge"
             ? "metal"
@@ -681,7 +684,7 @@ function App() {
                       </label>
                     ))}
                   </div>
-                  <FurnitureLibrary add={add} />
+                  <FurnitureLibrary add={add} current={current} />
                   <ArrangementPanel key={projectId} />
                   <details className="arrangement">
                     <summary>空間與人體工學檢查</summary>

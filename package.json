@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "models:nitori": "node scripts/nitori.mjs",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "test:e2e": "playwright test",
@@ -25,6 +26,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@types/three": "~0.180.0",
+    "three-mesh-bvh": "0.8.3",
     "typescript": "~5.9.3",
     "vite": "^7.3.0",
     "vitest": "^3.2.4"

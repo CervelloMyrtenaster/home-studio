@@ -9,6 +9,7 @@ export default async function serve() {
     ".js": "text/javascript",
     ".css": "text/css",
     ".webp": "image/webp",
+    ".png": "image/png",
     ".jpg": "image/jpeg",
     ".glb": "model/gltf-binary",
   };
