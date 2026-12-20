@@ -6,6 +6,7 @@ import {
   type Build,
 } from "./systems";
 import data from "./floorplan.json";
+import { productCatalog, productMaterials } from "./nitori";
 export const plan = data;
 export type Point = [number, number];
 export type Room = (typeof plan.rooms)[number];
@@ -56,6 +57,7 @@ export const materials: Record<
   linen: { name: "米白亞麻", color: "#dfd5c2", rough: 0.96 },
   dark: { name: "炭灰", color: "#444744", rough: 0.6 },
   ceramic: { name: "白瓷", color: "#f5f4eb", rough: 0.21 },
+  ...productMaterials,
 };
 export const catalog = {
   ...systems,
@@ -70,6 +72,7 @@ export const catalog = {
   cabinet: ["收納櫃", 0.82, 0.99, 0.38, "sage"],
   lamp: ["立燈", 0.36, 1.48, 0.36, "linen"],
   fridge: ["冰箱", 0.68, 1.73, 0.68, "metal"],
+  ...productCatalog,
 } as const;
 export type Kind = keyof typeof catalog;
 export type Piece = {

@@ -755,10 +755,15 @@ dialog .section-line {
 }
 .design-workspace .catalog {
   display: grid;
+  grid-auto-rows: max-content;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   max-height: 270px;
   overflow: auto;
   align-content: start;
+}
+.design-workspace .catalog:has(.product-card:first-child) {
+  max-height: min(430px, 55vh);
+  gap: 9px;
 }
 .design-workspace .catalog button {
   text-align: left;
@@ -795,4 +800,83 @@ dialog .section-line {
 }
 .issue-row small {
   color: #89572d;
+}
+.library-title,
+.product-card > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.design-workspace .card,
+.design-workspace .card label {
+  min-width: 0;
+}
+.library-title h3 {
+  margin: 0;
+}
+.library-title button,
+.product-info a,
+.product-card a {
+  color: #086e66;
+  font-weight: 600;
+}
+.library-title button {
+  padding: 6px 9px;
+  border-color: #89bcb5;
+}
+.library-title button[aria-pressed="true"] {
+  background: #086e66;
+  color: white;
+}
+.product-card {
+  grid-column: 1 / -1;
+  border: 1px solid #cedbd4;
+  background: #fffefa;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.design-workspace .product-card .product-add {
+  display: grid;
+  grid-template-columns: minmax(60px, 34%) 1fr;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: #fffefa;
+  border: none;
+  line-height: 1.45;
+  outline-offset: -3px;
+}
+.product-card img {
+  width: 100%;
+  background: #f3f3ee;
+  border-radius: 5px;
+}
+.product-add strong {
+  color: #23564c;
+  font-size: 14px;
+  display: block;
+}
+.product-add strong::after {
+  content: "＋";
+  float: right;
+}
+.product-add small {
+  font-size: 11px;
+}
+.product-card > div {
+  padding: 4px 9px;
+  border-top: 1px solid #e8ebe3;
+  font-size: 12px;
+  min-height: 34px;
+}
+.design-workspace .product-card > div button {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.product-info {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
 }

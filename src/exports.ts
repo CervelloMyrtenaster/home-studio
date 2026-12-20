@@ -1,4 +1,5 @@
 import { boards, systems } from "./systems";
+import { brand, productOf } from "./nitori";
 import {
   catalog,
   footprint,
@@ -27,21 +28,28 @@ export function schedule(design: Design) {
       : String(v)
     ).replaceAll('"', '""') +
     '"';
-  const rows = design.pieces.map((p) => [
-    p.id,
-    p.name || catalog[p.kind][0],
-    roomAt(p.x, p.z)?.name || "未歸屬",
-    ...[p.w, p.d, p.h, p.x, p.z].map((n) => Math.round(n * 1000)),
-    p.angle,
-    materials[p.material].name,
-    p.price ?? "",
-    Math.round((p.y ?? 0) * 1000),
-    p.build?.bays ?? "",
-    p.build?.shelves ?? "",
-    p.finish?.color ?? materials[p.material].color,
-    p.light?.lumens ?? "",
-    p.light?.kelvin ?? "",
-  ]);
+  const rows = design.pieces.map((p) => {
+    const product = productOf(p.kind);
+    return [
+      p.id,
+      p.name || catalog[p.kind][0],
+      roomAt(p.x, p.z)?.name || "未歸屬",
+      ...[p.w, p.d, p.h, p.x, p.z].map((n) => Math.round(n * 1000)),
+      p.angle,
+      materials[p.material].name,
+      p.price ?? "",
+      Math.round((p.y ?? 0) * 1000),
+      p.build?.bays ?? "",
+      p.build?.shelves ?? "",
+      p.finish?.color ?? materials[p.material].color,
+      p.light?.lumens ?? "",
+      p.light?.kelvin ?? "",
+      product ? brand : "",
+      product?.model ?? "",
+      product?.sku ?? "",
+      product?.url ?? "",
+    ];
+  });
   return (
     "\uFEFF" +
     [
@@ -63,6 +71,10 @@ export function schedule(design: Design) {
         "色碼",
         "光通量 lm",
         "色溫 K",
+        "品牌",
+        "型號",
+        "商品編號",
+        "商品連結",
       ],
       ...rows,
     ]
